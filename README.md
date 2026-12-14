@@ -106,53 +106,37 @@ docker compose pull && docker compose up -d
 
 ## Optional: Auto-Publish to Docker Hub via GitHub Actions
 
-If you want GitHub to run tests and push to Docker Hub automatically on every push to `main`:
+If you want GitHub to run tests and push to Docker Hub automatically on every push to `main`, the workflow is already saved at `.github/workflows/docker-publish.yml`.
 
-1. Create a Docker Hub Access Token under **Docker Hub → Account Settings → Personal access tokens**.
-2. In your GitHub repo, go to **Settings → Secrets and variables → Actions** and add:
-   - `DOCKERHUB_USERNAME`: your Docker Hub username
-   - `DOCKERHUB_TOKEN`: the access token
-3. Save the workflow below as `.github/workflows/docker-publish.yml`:
+> **Important**: Keep `${{ secrets.DOCKERHUB_USERNAME }}` and `${{ secrets.DOCKERHUB_TOKEN }}` inside `.github/workflows/docker-publish.yml` as-is. **Never paste your actual username/token directly into the YAML file** — store them in GitHub **Repository secrets** using the steps below.
 
-```yaml
-name: Test & Publish Docker Image
+### Step 1: Create a Docker Hub Access Token
 
-on:
-  push:
-    branches: [main]
+1. Log in at [hub.docker.com](https://hub.docker.com).
+2. Click your **profile avatar** (top-right) → **Account Settings**.
+3. In the left menu, open **Personal access tokens** (under **Security**) → click **Generate new token**.
+4. Fill in:
+   - **Access token description**: e.g. `github-actions`
+   - **Access permissions**: select **Read & Write** *(required so GitHub Actions can push images; Read-only will fail)*
+5. Click **Generate** and **copy the token** (`dckr_pat_...`) right away (Docker Hub only shows it once).
 
-jobs:
-  build-and-push:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+### Step 2: Add the Username and Token in GitHub Repository Secrets
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+1. Open **your repository** on GitHub (`https://github.com/<your-github-username>/<your-repo>`).
+2. Click the repository **Settings** tab at the top *(not your personal GitHub account settings)*.
+3. In the left sidebar, expand **Secrets and variables** → click **Actions**.
+4. Make sure the **Secrets** tab is selected, then click **New repository secret** twice to create these two secrets:
+   - **Secret 1**
+     - **Name**: `DOCKERHUB_USERNAME`
+     - **Secret**: your Docker Hub username (lowercase handle, e.g. `johndoe` — *not* your email address)
+   - **Secret 2**
+     - **Name**: `DOCKERHUB_TOKEN`
+     - **Secret**: paste the Docker Hub Personal Access Token (`dckr_pat_...`) from Step 1
+5. Click **Add secret** after each one.
 
-      - name: Run unit tests
-        run: node --test
+### Step 3: Trigger and Verify
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/daily-budget-pwa:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/daily-budget-pwa:${{ github.sha }}
-```
+Push `.github/workflows/docker-publish.yml` (and your project files) to the `main` branch. Open the **Actions** tab in your GitHub repository to watch **Test & Publish Docker Image** run `node --test`, build for `linux/amd64` and `linux/arm64`, and push `<DOCKERHUB_USERNAME>/daily-budget-pwa:latest` to Docker Hub.
 
 ## Run Tests
 
