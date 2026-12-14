@@ -138,6 +138,112 @@ If you want GitHub to run tests and push to Docker Hub automatically on every pu
 
 Push `.github/workflows/docker-publish.yml` (and your project files) to the `main` branch. Open the **Actions** tab in your GitHub repository to watch **Test & Publish Docker Image** run `node --test`, build for `linux/amd64` and `linux/arm64`, and push `<DOCKERHUB_USERNAME>/daily-budget-pwa:latest` to Docker Hub.
 
+## Publish Container to GitHub (GHCR) & Pull with Compose
+
+You can host the Docker image directly on **GitHub Container Registry (`ghcr.io`)** alongside your code—no Docker Hub account required.
+
+### Option A: Auto-publish via GitHub Actions (recommended)
+
+GitHub provides `GITHUB_TOKEN` automatically, so you do **not** need to add any secrets.
+
+Save the workflow below as `.github/workflows/ghcr-publish.yml` and push to `main`:
+
+```yaml
+name: Publish Container to GitHub (GHCR)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit tests
+        run: node --test
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract lowercase image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+```
+
+### Option B: Push to GHCR manually from your machine
+
+1. Create a GitHub **Personal access token (classic)** at **GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)** with the `write:packages` scope (and `read:packages`).
+2. Log in, build, and push (image names on `ghcr.io` must be lowercase):
+
+```bash
+echo "<YOUR_GITHUB_PAT>" | docker login ghcr.io -u <your-github-username> --password-stdin
+docker build -t ghcr.io/<your-github-username>/<your-repo>:latest .
+docker push ghcr.io/<your-github-username>/<your-repo>:latest
+```
+
+### Make the package public (if pulling without logging in)
+
+Newly published `ghcr.io` packages are **Private** by default:
+
+1. Open your GitHub repository → right sidebar **Packages** → click your package (`daily-budget-pwa` / repo name).
+2. Click **Package settings** (bottom-right) → **Danger Zone** → **Change visibility** → select **Public**.
+   *(If you keep it **Private**, run `docker login ghcr.io` on the target server before pulling.)*
+
+### Pull and run with Docker Compose
+
+Create a `compose.yaml` on any server or NAS (like Portainer, Dockge, or Docker CLI) using your `ghcr.io` image:
+
+```yaml
+services:
+  daily-budget:
+    image: ghcr.io/<your-github-username>/<your-repo>:latest
+    container_name: daily-budget-pwa
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+```
+
+Then pull and start it:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
 ## Run Tests
 
 ```bash

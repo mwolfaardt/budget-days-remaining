@@ -1,6 +1,6 @@
 services:
   daily-budget:
-    build: .
+    image: ghcr.io/mwolfaardt/budget-days-remaining:latest
     container_name: daily-budget-pwa
     ports:
       - "8080:80"
