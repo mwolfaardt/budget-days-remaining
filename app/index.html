@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Track your daily spending allowance left before payday or any configurable target date." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DailyBudget" />
+  <title>Daily Budget — Days Remaining</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <img src="/icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div>
+          <h1 class="brand-title">Daily Budget</h1>
+          <p class="brand-sub" id="header-subtitle">Spend tracker until payday</p>
+        </div>
+      </div>
+
+      <nav class="desktop-tabs" aria-label="Primary navigation">
+        <button type="button" class="tab-btn is-active" data-tab="calendar" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="3" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          <span>Calendar</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="settings" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <button type="button" id="install-btn" class="install-btn" hidden>Install App</button>
+    </header>
+
+    <main class="main-content">
+      <!-- CALENDAR VIEW -->
+      <section id="view-calendar" class="tab-view is-active" aria-label="Budget calendar">
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-eyebrow" id="hero-eyebrow">Daily Spending Allowance</span>
+              <div class="hero-amount-row">
+                <strong class="hero-amount" id="hero-daily-amount">$0.00</strong>
+                <span class="hero-unit" id="hero-unit">/ day</span>
+              </div>
+              <p class="hero-formula" id="hero-formula">Configure your balance and target date</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="quick-spend-btn" class="btn btn-primary">
+                <span>+ Log Spend</span>
+              </button>
+              <button type="button" id="quick-balance-btn" class="btn btn-secondary">
+                <span>Update Remainder</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="hero-alert" class="hero-alert" hidden></div>
+
+          <div class="stats-grid">
+            <button type="button" class="stat-card stat-interactive" id="stat-remainder-btn" title="Update remainder amount">
+              <span class="stat-label">Remainder Left</span>
+              <strong class="stat-value" id="stat-remainder">$0.00</strong>
+              <span class="stat-hint" id="stat-spent-today">Tap to adjust</span>
+            </button>
+            <div class="stat-card">
+              <span class="stat-label">Days Remaining</span>
+              <strong class="stat-value" id="stat-days">0 days</strong>
+              <span class="stat-hint" id="stat-range">—</span>
+            </div>
+            <button type="button" class="stat-card stat-interactive" id="stat-target-btn" title="Change payday or target date">
+              <span class="stat-label">Target Date</span>
+              <strong class="stat-value" id="stat-target">—</strong>
+              <span class="stat-hint" id="stat-target-mode">Edit in Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="calendar-card" aria-label="Monthly calendar">
+          <div class="calendar-toolbar">
+            <div class="month-nav">
+              <button type="button" id="prev-month-btn" class="icon-btn" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <h2 id="calendar-month-label" class="month-label">December 2026</h2>
+              <button type="button" id="next-month-btn" class="icon-btn" aria-label="Next month">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div class="calendar-toolbar-right">
+              <div class="projection-switch" role="group" aria-label="Calendar projection mode">
+                <button type="button" class="proj-btn is-active" data-projection="rollover" title="Shows how daily allowance grows if you spend $0 on earlier days">If $0 Spent</button>
+                <button type="button" class="proj-btn" data-projection="steady" title="Shows equal daily allowance across remaining days">Even Pace</button>
+              </div>
+              <button type="button" id="today-btn" class="btn btn-ghost">Today</button>
+            </div>
+          </div>
+
+          <div class="calendar-legend" aria-hidden="true">
+            <span class="legend-item"><i class="dot dot-today"></i>Today</span>
+            <span class="legend-item"><i class="dot dot-window"></i>Daily budget</span>
+            <span class="legend-item"><i class="dot dot-target"></i>Payday / Target</span>
+            <span class="legend-item"><i class="dot dot-spent"></i>Logged spend</span>
+          </div>
+
+          <div id="calendar-weekdays" class="calendar-weekdays" role="row"></div>
+          <div id="calendar-grid" class="calendar-grid" role="grid"></div>
+        </section>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="tab-view" aria-label="Settings" hidden>
+        <form id="settings-form" class="settings-layout" novalidate>
+          <div class="settings-card">
+            <div class="card-header">
+              <h2>Balance &amp; Currency</h2>
+              <p>Set how much money you have left to spend until your target date.</p>
+            </div>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="input-remainder">Remainder Amount Left</label>
+                <div class="input-with-prefix">
+                  <span class="prefix" id="currency-prefix">$</span>
+                  <input id="input-remainder" type="number" step="0.01" inputmode="decimal" placeholder="0.00" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="input-currency">Currency Symbol</label>
+                <select id="input-currency">
+                  <option value="$">$ (USD / AUD / CAD)</option>
+                  <option value="€">€ (EUR)</option>
+                  <option value="£">£ (GBP)</option>
+                  <option value="R">R (ZAR)</option>
+                  <option value="¥">¥ (JPY / CNY)</option>
+                  <option value="₹">₹ (INR)</option>
+                  <option value="CHF ">CHF</option>
+                  <option value="kr ">kr (SEK / NOK / DKK)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <h2>Payday &amp; Target Date</h2>
+              <p>Choose a recurring monthly payday or any specific target date.</p>
+            </div>
+
+            <div class="segmented" role="radiogroup" aria-label="Target date mode">
+              <button type="button" class="seg-btn is-active" data-mode="payday" aria-checked="true">Monthly Payday</button>
+              <button type="button" class="seg-btn" data-mode="custom" aria-checked="false">Custom Target Date</button>
+            </div>
+
+            <div id="panel-payday" class="mode-panel">
+              <div class="field">
+                <label for="input-payday-day">Payday Day of Month</label>
+                <select id="input-payday-day"></select>
+                <p class="field-help" id="payday-preview">Next payday: —</p>
+              </div>
+            </div>
+
+            <div id="panel-custom" class="mode-panel" hidden>
+              <div class="field">
+                <label for="input-custom-date">Target Date</label>
+                <input id="input-custom-date" type="date" />
+                <p class="field-help" id="custom-date-preview">Target: —</p>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <input id="input-include-target" type="checkbox" />
+              <span>
+                <strong>Include target date in daily split</strong>
+                <small>Off = budget lasts up to the day before payday/target. On = includes target day too.</small>
+              </span>
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <h2>Tracking &amp; Display</h2>
+              <p>Customize calendar behavior and appearance.</p>
+            </div>
+
+            <label class="toggle-row">
+              <input id="input-auto-deduct" type="checkbox" />
+              <span>
+                <strong>Auto-deduct logged expenses from remainder</strong>
+                <small>Logging a spend automatically reduces your Remainder Amount Left.</small>
+              </span>
+            </label>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="input-week-start">Week Starts On</label>
+                <select id="input-week-start">
+                  <option value="1">Monday</option>
+                  <option value="0">Sunday</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="input-projection">Calendar Projection</label>
+                <select id="input-projection">
+                  <option value="rollover">If $0 Spent (rollover growth)</option>
+                  <option value="steady">Even Pace (equal daily split)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="input-theme">Theme</label>
+              <select id="input-theme">
+                <option value="system">System Default</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <h2>Data &amp; Offline App</h2>
+              <p>All data stays locally on your device. Export anytime for backup.</p>
+            </div>
+
+            <div class="button-group">
+              <button type="button" id="export-btn" class="btn btn-secondary">Export JSON</button>
+              <label class="btn btn-secondary file-btn">
+                Import JSON
+                <input id="import-input" type="file" accept="application/json,.json" hidden />
+              </label>
+              <button type="button" id="reset-btn" class="btn btn-danger-ghost">Reset Data</button>
+            </div>
+            <p class="field-help" id="pwa-status">Checking offline status…</p>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="bottom-tab is-active" data-tab="calendar" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        <span>Calendar</span>
+      </button>
+      <button type="button" class="bottom-tab" data-tab="settings" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- DAY DETAIL DIALOG -->
+  <dialog id="day-modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" id="day-modal-badge">Day Details</span>
+          <h3 id="day-modal-title">Date</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="day-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="day-summary-box" id="day-modal-summary"></div>
+        <div class="day-expenses-section">
+          <h4>Logged Spending</h4>
+          <ul id="day-expenses-list" class="expenses-list"></ul>
+        </div>
+        <form id="day-spend-form" class="inline-spend-form">
+          <h4>Add Spend for This Day</h4>
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="day-spend-amount">Amount</label>
+              <input id="day-spend-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+            </div>
+            <div class="field">
+              <label for="day-spend-note">Note (optional)</label>
+              <input id="day-spend-note" type="text" maxlength="60" placeholder="Coffee, groceries…" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="set-target-this-day-btn" class="btn btn-secondary">Set as Target Date</button>
+            <button type="submit" class="btn btn-primary">Add Spend</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- QUICK BALANCE DIALOG -->
+  <dialog id="balance-modal" class="modal">
+    <form id="balance-form" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3>Update Remainder Left</h3>
+        <button type="button" class="icon-btn" data-close-modal="balance-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="quick-balance-input">Current Remaining Balance</label>
+          <div class="input-with-prefix">
+            <span class="prefix" id="quick-balance-prefix">$</span>
+            <input id="quick-balance-input" type="number" step="0.01" inputmode="decimal" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="balance-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Remainder</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- QUICK SPEND DIALOG -->
+  <dialog id="spend-modal" class="modal">
+    <form id="quick-spend-form" class="modal-card" method="dialog">
+      <div class="modal-header">
+        <h3>Log Daily Spend</h3>
+        <button type="button" class="icon-btn" data-close-modal="spend-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="quick-spend-amount">Amount</label>
+            <div class="input-with-prefix">
+              <span class="prefix" id="quick-spend-prefix">$</span>
+              <input id="quick-spend-amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="quick-spend-date">Date</label>
+            <input id="quick-spend-date" type="date" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="quick-spend-note">Note (optional)</label>
+          <input id="quick-spend-note" type="text" maxlength="60" placeholder="Lunch, transit, groceries…" />
+        </div>
+        <label class="toggle-row compact">
+          <input id="quick-spend-deduct" type="checkbox" checked />
+          <span><strong>Deduct from remainder left</strong></span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="spend-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Spend</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

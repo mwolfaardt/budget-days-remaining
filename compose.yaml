@@ -1,0 +1,11 @@
+services:
+  daily-budget:
+    build: .
+    container_name: daily-budget-pwa
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
